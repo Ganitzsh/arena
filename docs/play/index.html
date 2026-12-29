@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena, the browser demo</title>
+<link rel="canonical" href="https://ganitzsh.github.io/arena/play/">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #04151a; }
+#canvas { display: block; outline: none; }
+#loading { position: fixed; inset: 0; overflow: hidden; color: #faf2e0; background: #04151a;
+	font: 450 16px Bahnschrift, "DIN Condensed", "Arial Narrow", "Open Sans", sans-serif; transition: opacity .5s; }
+#loading.gone { opacity: 0; pointer-events: none; }
+#picture { position: absolute; inset: 0; background: url(loading.jpg) center / cover; opacity: .55; }
+#wedge { position: absolute; inset: 0 auto 0 -20%; width: 85%; background: #081f26; opacity: .9; transform: skewX(-13.5deg); }
+#text { position: absolute; left: 6vw; right: 6vw; bottom: 13vh; max-width: 520px; }
+h1 { margin: 0 0 22px; font-size: 64px; font-weight: 700; line-height: 1; }
+#track { height: 14px; background: #faf2e026; transform: skewX(-13.5deg); }
+#bar { height: 100%; width: 100%; background: #ff6645; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+#line { display: flex; justify-content: space-between; margin-top: 12px; }
+#percent { color: #ffca52; font-variant-numeric: tabular-nums; }
+#hint { margin-top: 6px; min-height: 1.4em; font-size: 14px; opacity: .65; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser does not support the canvas tag.</canvas>
+<div id="loading">
+	<div id="picture"></div><div id="wedge"></div>
+	<div id="text">
+		<h1>Arena</h1>
+		<div id="track" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
+		<div id="line"><span id="step">Downloading</span><span id="percent">0%</span></div>
+		<div id="hint"></div>
+	</div>
+</div>
+<script src="index.js"></script>
+<script>
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40399164,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const el = id => document.getElementById(id);
+const part = { download: 0, shaders: 0 };
+let failed = false;
+
+function show(step) {
+	if (failed) return;
+	const all = part.download * 0.45 + part.shaders * 0.5 + (step ? 0.05 : 0);
+	el('bar').style.transform = `scaleX(${all})`;
+	el('track').setAttribute('aria-valuenow', Math.round(all * 100));
+	el('percent').textContent = Math.floor(all * 100) + '%';
+	el('step').textContent = step || (part.download < 1 ? 'Downloading' : 'Preparing graphics');
+}
+
+function fail(why) {
+	failed = true;
+	console.error(why);
+	el('step').textContent = 'The game could not start';
+	el('percent').textContent = '';
+	el('hint').textContent = String(why && why.message || why);
+}
+
+// Compiling the shaders of the game takes a browser half a minute the first time, and the game would
+// freeze the page meanwhile. Compiled here first, side by side, the browser still has them when the
+// game asks for the same ones. shaders.bin is recorded by tools/web/build.mjs. Whatever goes wrong
+// here only costs time.
+async function warmUp() {
+	const canvas = document.createElement('canvas');
+	const gl = canvas.getContext('webgl2');
+	const side = gl && gl.getExtension('KHR_parallel_shader_compile');
+	if (!side) return null;
+	const reply = await fetch('shaders.bin');
+	if (!reply.ok) return null;
+	const { texts, programs, extensions } = await new Response(reply.body.pipeThrough(new DecompressionStream('gzip'))).json();
+	// What is switched on is part of what the browser finds a compiled shader by.
+	for (const name of extensions) gl.getExtension(name);
+	const shaders = new Map();
+	const shader = (type, i) => {
+		const key = type + ':' + i;
+		if (!shaders.has(key)) {
+			const s = gl.createShader(type);
+			gl.shaderSource(s, texts[i]);
+			gl.compileShader(s);
+			shaders.set(key, s);
+		}
+		return shaders.get(key);
+	};
+	// A few at a time, or the page has no turn to draw the bar.
+	const at_once = Math.max(4, navigator.hardwareConcurrency || 4);
+	const kept = [];
+	const give_up = performance.now() + 90000;
+	let busy = [];
+	let next = 0;
+	while ((busy.length || next < programs.length) && !gl.isContextLost() && performance.now() < give_up) {
+		for (let i = 0; i < 4 && next < programs.length && busy.length < at_once; i++) {
+			const { vertex, fragment, attributes, feedback } = programs[next++];
+			const p = gl.createProgram();
+			gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
+			gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
+			for (const [at, name] of attributes) gl.bindAttribLocation(p, at, name);
+			if (feedback) gl.transformFeedbackVaryings(p, feedback[0], feedback[1]);
+			gl.linkProgram(p);
+			busy.push(p);
+			kept.push(p);
+		}
+		gl.flush();
+		await new Promise(r => setTimeout(r, 16));
+		busy = busy.filter(p => {
+			if (!gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR)) return true;
+			gl.getProgramParameter(p, gl.LINK_STATUS);   // only asking for it makes the browser keep it
+			return false;
+		});
+		part.shaders = (next - busy.length) / programs.length;
+		show();
+	}
+	return { gl, kept };         // not thrown away before the game has its own
+}
+
+// Called by the game (main.gd) once its menu is on the screen.
+let warm = null;
+window.arenaReady = () => {
+	el('loading').classList.add('gone');
+	setTimeout(() => el('loading').remove(), 600);
+	warm?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+	warm = null;
+	el('canvas').focus();
+};
+
+(async () => {
+	if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+		el('track').hidden = true;
+		el('step').textContent = 'Arena needs a computer with a keyboard and mouse.';
+		el('percent').textContent = '';
+		return;              // and spare them the download
+	}
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) return fail('This browser lacks: ' + missing.join(', '));
+	const slow = setTimeout(() => el('hint').textContent = 'The first time takes longest. After that it starts faster.', 4000);
+	const pack = CONFIG.mainPack || CONFIG.executable + '.pck';
+	const engine = new Engine({ ...CONFIG, args: ['--main-pack', pack, ...(CONFIG.args || [])], onProgress: (now, total) => {
+		if (total > 0) part.download = Math.min(now / total, 1);
+		show();
+	} });
+	try {
+		const warming = warmUp().catch(e => (console.warn('No warm-up:', e), null));
+		await Promise.all([engine.init(CONFIG.executable), engine.preloadFile(pack, pack)]);
+		part.download = 1;
+		show();
+		warm = await warming;
+		part.shaders = 1;
+		show('Starting');
+		clearTimeout(slow);
+		await new Promise(r => setTimeout(r, 300));    // the page stands still from here on
+		await engine.start();
+	} catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
+

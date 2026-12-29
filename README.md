@@ -4,6 +4,8 @@ A third-person multiplayer shooter for Windows, 5 against 5. Gunfights come firs
 
 ### [⬇ Download the latest version](https://github.com/Ganitzsh/arena/releases/latest)
 
+Or [try the demo in your browser](https://ganitzsh.github.io/arena/play/): one map, against bots, with simpler graphics. It needs a computer with a mouse and keyboard, and the first start takes a little longer.
+
 ![A player in orange fires at an enemy across the arena](images/firefight.jpg)
 
 ## What it's like
