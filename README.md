@@ -1,6 +1,6 @@
 # Arena
 
-A third-person multiplayer shooter for Windows, 4 against 4. Gunfights come first, with cover, climbing and explosives to win them.
+A third-person multiplayer shooter for Windows, 5 against 5. Gunfights come first, with cover, climbing and explosives to win them.
 
 ### [⬇ Download the latest version](https://github.com/Ganitzsh/arena/releases/latest)
 
@@ -19,6 +19,13 @@ A third-person multiplayer shooter for Windows, 4 against 4. Gunfights come firs
 **Blow things up.** Grenades, mines and C4 knock people off their feet. Collect treasure during the match to buy a grenade or rocket launcher.
 
 ![An explosion next to a running player](images/explosion.jpg)
+
+**Three maps.** Sirocco, a desert town around a very old duck. Cape Sorrow, a prison by the sea with an old town and a ruined abbey. And the Arena, a courtyard in the jungle.
+
+![A town square with a stone duck in a striped headdress](images/sirocco.jpg)
+![A concrete prison with the words Free Gary on its wall](images/cape-sorrow.jpg)
+
+**Make some noise.** Pots, bottles and balls lie about everywhere. Knock them over, or throw one to send someone looking the wrong way.
 
 **Pick your loadout.** Six long guns, six handguns and three kinds of explosive, each with its own feel.
 
@@ -56,6 +63,7 @@ Everyone playing together needs the same version.
 | Reload / revive | `R` / hold `E` | `Y` / hold `X` |
 | Melee | `F` | `RB` |
 | Explosive | `G` | `LB` |
+| Pick up a pot, bottle or ball / throw it | `E` / left mouse button | `X` / `RT` |
 | Switch weapon | `Q` or mouse wheel | D-pad left / right |
 | Heavy weapon shop | `B` | D-pad up |
 | Swap shoulder | `V` | `R3` |

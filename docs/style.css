@@ -84,6 +84,9 @@ kbd { display: inline-block; padding: 0 .5em; background: var(--ink); color: var
 .a img { transform: rotate(-1.4deg); }
 .b img { transform: rotate(1.6deg); }
 .b { margin-top: 56px; }
+.c { grid-column: 1 / -1; display: grid; grid-template-columns: 7fr 5fr; gap: 44px; align-items: center; }
+.c img { transform: rotate(1.1deg); }
+.c figcaption b { margin: 0 0 14px; }
 figcaption b { position: relative; display: inline-block; margin: -24px 0 14px 14px; padding: 5px 24px; background: var(--gold); color: var(--deep); font: 700 28px/1.2 var(--heavy); clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
 figcaption span { display: block; max-width: 56ch; }
 
@@ -124,8 +127,10 @@ footer a { padding: 10px 0; }
 	.wedge { display: none; }
 	.words { position: static; transform: none; width: auto; padding: 28px 20px 48px; }
 	.words h1 { font-size: clamp(72px, 24vw, 130px); }
-	.lessons, .maps, .guns, .heavy ul { grid-template-columns: minmax(0, 1fr); }
+	.lessons, .maps, .c, .guns, .heavy ul { grid-template-columns: minmax(0, 1fr); }
 	.b { margin-top: 0; }
+	.c { gap: 0; }
+	.c figcaption b { position: relative; margin: -24px 0 14px 14px; }
 	.wide img { aspect-ratio: 16 / 9; }
 	.lessons .wide > div { position: static; width: auto; padding: 22px 0 0; clip-path: none; }
 	.play { bottom: 6%; font-size: 20px; }
