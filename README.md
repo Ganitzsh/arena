@@ -27,7 +27,7 @@ A third-person multiplayer shooter for Windows, 5 against 5. Gunfights come firs
 
 **Make some noise.** Pots, bottles and balls lie about everywhere. Knock them over, or throw one to send someone looking the wrong way.
 
-**Pick your loadout.** Six long guns, six handguns and three kinds of explosive, each with its own feel.
+**Pick your loadout.** Six long guns, six handguns and three kinds of explosive, each with its own feel and its own sounds. You can hear someone near you reload, and that is your moment.
 
 ![The weapon menu, showing the Corsair assault rifle](images/weapons.jpg)
 
